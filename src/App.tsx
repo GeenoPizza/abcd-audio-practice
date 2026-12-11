@@ -233,6 +233,18 @@ export default function App() {
   };
 
   useEffect(() => {
+    const onSpacebar = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      event.preventDefault();
+      void togglePlayback();
+    };
+    window.addEventListener('keydown', onSpacebar);
+    return () => window.removeEventListener('keydown', onSpacebar);
+  });
+
+  useEffect(() => {
     const timer = window.setInterval(() => {
       if (playingRef.current) setCurrentTime(currentOffset());
     }, 80);
@@ -391,7 +403,7 @@ export default function App() {
       <header className="studio-header">
         <a className="brand-lockup" href="https://www.batterista.online/" aria-label="Batterista Online">
           <img src={LOGO_URL} alt="Batterista Online" />
-          <span>inLoop</span>
+          <span><span className="brand-in">in</span><span className="brand-loop">Loop</span></span>
         </a>
       </header>
       <section className="studio-card">
@@ -464,12 +476,13 @@ export default function App() {
               </div>
             </div>
             <button className="download-button" onClick={downloadLoop} disabled={exporting}>
-              <Download size={19} /> {exporting ? 'Creo il file MP3…' : 'Scarica il loop MP3'}
+              <Download size={19} /> {exporting ? 'Creo il file MP3…' : 'Scarica Loop'}
             </button>
             {error && <p className="error-note">{error}</p>}
           </>
         )}
       </section>
+      <footer className="studio-footer">inLoop - uno strumento gratuito prodotto da <a href="https://www.batterista.online" target="_blank" rel="noreferrer">Batterista Online</a></footer>
       {loading && <p className="status-note">Caricamento del brano…</p>}
     </main>
   );
