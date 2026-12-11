@@ -1,25 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, Upload, RotateCcw, Music2, Repeat2, SlidersHorizontal } from 'lucide-react';
+import { Pause, Play, Upload, RotateCcw, Music2, Repeat2, Download } from 'lucide-react';
 // @ts-ignore
 import { SoundTouch, SimpleFilter } from 'soundtouchjs';
 import './App.css';
 
 type DragHandle = 'start' | 'end' | null;
+type LameWindow = Window & { lamejs?: any };
+const LOGO_URL = 'https://d1yei2z3i6k35z.cloudfront.net/11429636/698daa5c1a7f6_BO_logo_2022_transp.png';
 
 const formatTime = (value: number) => {
   if (!Number.isFinite(value) || value < 0) value = 0;
   const minutes = Math.floor(value / 60);
   const seconds = Math.floor(value % 60);
   const tenths = Math.floor((value % 1) * 10);
-  return `${minutes}:${String(seconds).padStart(2, '0')}.${tenths}`;
+  return minutes + ':' + String(seconds).padStart(2, '0') + '.' + tenths;
 };
 
-function makeWaveform(buffer: AudioBuffer, bars = 240) {
+function makeWaveform(buffer: AudioBuffer, bars = 260) {
   const data = buffer.getChannelData(0);
   const block = Math.max(1, Math.floor(data.length / bars));
   const values: number[] = [];
   let peak = 0;
-
   for (let i = 0; i < bars; i++) {
     const from = i * block;
     const to = Math.min(data.length, from + block);
@@ -29,105 +30,110 @@ function makeWaveform(buffer: AudioBuffer, bars = 240) {
     values.push(average);
     peak = Math.max(peak, average);
   }
-
-  return values.map(value => peak > 0 ? Math.max(0.035, value / peak) : 0.035);
+  return values.map(value => peak > 0 ? Math.max(0.045, value / peak) : 0.045);
 }
 
-function encodeWav(buffer: AudioBuffer) {
+function createSoundTouchFilter(buffer: AudioBuffer, startSeconds: number, endSeconds: number, tempo: number, pitch: number, shouldLoop: boolean) {
   const channels = buffer.numberOfChannels;
-  const frames = buffer.length;
-  const bytesPerSample = 2;
-  const blockAlign = channels * bytesPerSample;
-  const output = new ArrayBuffer(44 + frames * blockAlign);
-  const view = new DataView(output);
-  const write = (offset: number, value: string) => {
-    for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
-  };
-
-  write(0, 'RIFF');
-  view.setUint32(4, 36 + frames * blockAlign, true);
-  write(8, 'WAVE');
-  write(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, channels, true);
-  view.setUint32(24, buffer.sampleRate, true);
-  view.setUint32(28, buffer.sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
-  write(36, 'data');
-  view.setUint32(40, frames * blockAlign, true);
-
-  let offset = 44;
-  const channelData = Array.from({ length: channels }, (_, channel) => buffer.getChannelData(channel));
-  for (let frame = 0; frame < frames; frame++) {
-    for (let channel = 0; channel < channels; channel++) {
-      const sample = Math.max(-1, Math.min(1, channelData[channel][frame]));
-      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
-      offset += 2;
-    }
-  }
-
-  return new Blob([output], { type: 'audio/wav' });
-}
-
-/**
- * Render the complete track with SoundTouch. Tempo changes duration without
- * changing pitch; pitch is an independent optional parameter.
- */
-function renderAudio(sourceBuffer: AudioBuffer, tempo: number, semitones: number) {
-  const channels = sourceBuffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const firstFrame = Math.max(0, Math.floor(startSeconds * sampleRate));
+  const lastFrame = Math.min(buffer.length, Math.floor(endSeconds * sampleRate));
+  const segmentFrames = Math.max(1, lastFrame - firstFrame);
   const soundtouch = new SoundTouch();
   soundtouch.tempo = tempo;
-  soundtouch.pitch = Math.pow(2, semitones / 12);
-
+  soundtouch.pitch = Math.pow(2, pitch / 12);
+  const channelData = Array.from({ length: channels }, (_, channel) => buffer.getChannelData(channel));
   const source = {
-    extract(target: Float32Array, numFrames: number, position: number) {
-      const available = Math.max(0, Math.min(numFrames, sourceBuffer.length - position));
-      for (let frame = 0; frame < available; frame++) {
+    extract(target: Float32Array, requestedFrames: number, position: number) {
+      let written = 0;
+      for (let frame = 0; frame < requestedFrames; frame++) {
+        let relativeFrame = position + frame;
+        if (shouldLoop) relativeFrame %= segmentFrames;
+        else if (relativeFrame >= segmentFrames) break;
+        const absoluteFrame = firstFrame + relativeFrame;
         for (let channel = 0; channel < channels; channel++) {
-          target[frame * channels + channel] = sourceBuffer.getChannelData(channel)[position + frame] ?? 0;
+          target[frame * channels + channel] = channelData[channel][absoluteFrame] || 0;
         }
+        written++;
       }
-      return available;
+      return written;
     },
   };
+  return { soundtouch, filter: new SimpleFilter(source, soundtouch), channels };
+}
 
-  const filter = new SimpleFilter(source, soundtouch);
+function renderSelection(buffer: AudioBuffer, start: number, end: number, tempo: number, pitch: number) {
+  const setup = createSoundTouchFilter(buffer, start, end, tempo, pitch, false);
   const chunks: Float32Array[] = [];
   const chunkFrames = 4096;
   let totalFrames = 0;
-  let iterations = 0;
-
-  while (iterations++ < 200000) {
-    const chunk = new Float32Array(chunkFrames * channels);
-    const extracted = filter.extract(chunk, chunkFrames);
+  let guard = 0;
+  while (guard++ < 200000) {
+    const chunk = new Float32Array(chunkFrames * setup.channels);
+    const extracted = setup.filter.extract(chunk, chunkFrames);
     if (!extracted) break;
-    chunks.push(chunk.slice(0, extracted * channels));
+    chunks.push(chunk.slice(0, extracted * setup.channels));
     totalFrames += extracted;
   }
-
-  if (!totalFrames) throw new Error('Non è stato possibile elaborare questo file audio.');
-
-  const rendered = new AudioBuffer({
-    numberOfChannels: channels,
-    length: totalFrames,
-    sampleRate: sourceBuffer.sampleRate,
-  });
-
-  let frameOffset = 0;
+  if (!totalFrames) throw new Error('Il loop selezionato è vuoto.');
+  const output = new AudioBuffer({ numberOfChannels: setup.channels, length: totalFrames, sampleRate: buffer.sampleRate });
+  let offset = 0;
   for (const chunk of chunks) {
-    const frames = chunk.length / channels;
-    for (let channel = 0; channel < channels; channel++) {
-      const target = rendered.getChannelData(channel);
-      for (let frame = 0; frame < frames; frame++) {
-        target[frameOffset + frame] = chunk[frame * channels + channel];
+    const frames = chunk.length / setup.channels;
+    for (let channel = 0; channel < setup.channels; channel++) {
+      const target = output.getChannelData(channel);
+      for (let frame = 0; frame < frames; frame++) target[offset + frame] = chunk[frame * setup.channels + channel];
+    }
+    offset += frames;
+  }
+  return output;
+}
+
+function loadMp3Encoder() {
+  return new Promise<any>((resolve, reject) => {
+    const win = window as LameWindow;
+    if (win.lamejs && win.lamejs.Mp3Encoder) { resolve(win.lamejs); return; }
+    const existing = document.querySelector<HTMLScriptElement>('script[data-inloop-lame]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(win.lamejs));
+      existing.addEventListener('error', () => reject(new Error('Non riesco a caricare il codificatore MP3.')));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
+    script.async = true;
+    script.dataset.inloopLame = 'true';
+    script.onload = () => win.lamejs && win.lamejs.Mp3Encoder ? resolve(win.lamejs) : reject(new Error('Codificatore MP3 non disponibile.'));
+    script.onerror = () => reject(new Error('Non riesco a caricare il codificatore MP3.'));
+    document.head.appendChild(script);
+  });
+}
+
+async function encodeMp3(buffer: AudioBuffer) {
+  const lamejs = await loadMp3Encoder();
+  const channels = Math.min(2, buffer.numberOfChannels);
+  const encoder = new lamejs.Mp3Encoder(channels, buffer.sampleRate, 192);
+  const left = buffer.getChannelData(0);
+  const right = channels === 2 ? buffer.getChannelData(1) : null;
+  const mp3Chunks: Uint8Array[] = [];
+  for (let offset = 0; offset < buffer.length; offset += 1152) {
+    const length = Math.min(1152, buffer.length - offset);
+    const left16 = new Int16Array(length);
+    const right16 = right ? new Int16Array(length) : null;
+    for (let i = 0; i < length; i++) {
+      const l = Math.max(-1, Math.min(1, left[offset + i]));
+      left16[i] = l < 0 ? l * 32768 : l * 32767;
+      if (right && right16) {
+        const r = Math.max(-1, Math.min(1, right[offset + i]));
+        right16[i] = r < 0 ? r * 32768 : r * 32767;
       }
     }
-    frameOffset += frames;
+    const encoded = right16 ? encoder.encodeBuffer(left16, right16) : encoder.encodeBuffer(left16);
+    if (encoded.length) mp3Chunks.push(new Uint8Array(encoded));
   }
-
-  return rendered;
+  const last = encoder.flush();
+  if (last.length) mp3Chunks.push(new Uint8Array(last));
+  return new Blob(mp3Chunks, { type: 'audio/mpeg' });
 }
 
 export default function App() {
@@ -139,56 +145,132 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [pitch, setPitch] = useState(0);
-  const [showPitch, setShowPitch] = useState(false);
   const [loop, setLoop] = useState(true);
   const [playing, setPlaying] = useState(false);
-  const [processing, setProcessing] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
 
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const bufferRef = useRef<AudioBuffer | null>(null);
+  const contextRef = useRef<AudioContext | null>(null);
+  const processorRef = useRef<ScriptProcessorNode | null>(null);
+  const filterRef = useRef<any>(null);
+  const soundTouchRef = useRef<any>(null);
   const waveformRef = useRef<HTMLDivElement>(null);
-  const originalBufferRef = useRef<AudioBuffer | null>(null);
-  const originalUrlRef = useRef('');
-  const activeUrlRef = useRef('');
   const dragRef = useRef<DragHandle>(null);
-  const processIdRef = useRef(0);
-  const pendingSeekRef = useRef<number | null>(null);
-  const resumeAfterProcessRef = useRef(false);
+  const playingRef = useRef(false);
+  const loopRef = useRef(true);
+  const startRef = useRef(0);
+  const endRef = useRef(0);
+  const speedRef = useRef(1);
+  const pitchRef = useRef(0);
+  const baseOffsetRef = useRef(0);
+  const startedAtRef = useRef(0);
+
+  const currentOffset = () => {
+    if (!playingRef.current || !contextRef.current) return baseOffsetRef.current;
+    const elapsed = Math.max(0, contextRef.current.currentTime - startedAtRef.current) * speedRef.current;
+    const length = Math.max(0.001, endRef.current - startRef.current);
+    return loopRef.current
+      ? startRef.current + ((baseOffsetRef.current - startRef.current + elapsed) % length)
+      : Math.min(endRef.current, baseOffsetRef.current + elapsed);
+  };
+
+  const stopPlayback = () => {
+    playingRef.current = false;
+    if (processorRef.current) {
+      processorRef.current.onaudioprocess = null;
+      try { processorRef.current.disconnect(); } catch { /* already disconnected */ }
+      processorRef.current = null;
+    }
+    filterRef.current = null;
+    soundTouchRef.current = null;
+    setPlaying(false);
+  };
+
+  const startPlayback = async (offset = startRef.current) => {
+    const buffer = bufferRef.current;
+    if (!buffer) return;
+    let context = contextRef.current;
+    if (!context || context.state === 'closed') {
+      context = new AudioContext();
+      contextRef.current = context;
+    }
+    await context.resume();
+    stopPlayback();
+    const safeOffset = Math.max(startRef.current, Math.min(offset, endRef.current - 0.02));
+    const setup = createSoundTouchFilter(buffer, safeOffset, endRef.current, speedRef.current, pitchRef.current, loopRef.current);
+    const processor = context.createScriptProcessor(4096, 0, setup.channels);
+    filterRef.current = setup.filter;
+    soundTouchRef.current = setup.soundtouch;
+    processorRef.current = processor;
+    processor.onaudioprocess = event => {
+      const output = event.outputBuffer;
+      const frameCount = output.length;
+      const interleaved = new Float32Array(frameCount * setup.channels);
+      const extracted = setup.filter.extract(interleaved, frameCount);
+      for (let channel = 0; channel < setup.channels; channel++) {
+        const channelData = output.getChannelData(channel);
+        for (let frame = 0; frame < frameCount; frame++) {
+          channelData[frame] = frame < extracted ? interleaved[frame * setup.channels + channel] : 0;
+        }
+      }
+      if (!loopRef.current && extracted === 0) {
+        window.setTimeout(() => {
+          baseOffsetRef.current = endRef.current;
+          stopPlayback();
+          setCurrentTime(endRef.current);
+        }, 0);
+      }
+    };
+    processor.connect(context.destination);
+    baseOffsetRef.current = safeOffset;
+    startedAtRef.current = context.currentTime;
+    playingRef.current = true;
+    setCurrentTime(safeOffset);
+    setPlaying(true);
+  };
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (playingRef.current) setCurrentTime(currentOffset());
+    }, 80);
+    return () => window.clearInterval(timer);
+  });
+
+  useEffect(() => {
+    startRef.current = start;
+    endRef.current = end;
+    loopRef.current = loop;
+  }, [start, end, loop]);
+
+  useEffect(() => {
+    speedRef.current = speed;
+    if (soundTouchRef.current) soundTouchRef.current.tempo = speed;
+  }, [speed]);
+
+  useEffect(() => {
+    pitchRef.current = pitch;
+    if (soundTouchRef.current) soundTouchRef.current.pitch = Math.pow(2, pitch / 12);
+  }, [pitch]);
 
   useEffect(() => () => {
-    processIdRef.current++;
-    if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
-    if (activeUrlRef.current && activeUrlRef.current !== originalUrlRef.current) {
-      URL.revokeObjectURL(activeUrlRef.current);
-    }
+    stopPlayback();
+    if (contextRef.current && contextRef.current.state !== 'closed') void contextRef.current.close();
   }, []);
 
   const loadFile = async (selected?: File) => {
     if (!selected) return;
-    if (!selected.type.startsWith('audio/')) {
-      setError('Scegli un file audio valido.');
-      return;
-    }
-
-    processIdRef.current++;
+    if (!selected.type.startsWith('audio/')) { setError('Scegli un file audio valido.'); return; }
+    setLoading(true);
     setError('');
-    setPlaying(false);
-    setProcessing(true);
-
+    stopPlayback();
     try {
+      if (contextRef.current && contextRef.current.state !== 'closed') await contextRef.current.close();
       const context = new AudioContext();
+      contextRef.current = context;
       const decoded = await context.decodeAudioData(await selected.arrayBuffer());
-      await context.close();
-
-      if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
-      if (activeUrlRef.current && activeUrlRef.current !== originalUrlRef.current) {
-        URL.revokeObjectURL(activeUrlRef.current);
-      }
-
-      const url = URL.createObjectURL(selected);
-      originalBufferRef.current = decoded;
-      originalUrlRef.current = url;
-      activeUrlRef.current = url;
+      bufferRef.current = decoded;
       setFileName(selected.name);
       setWaveform(makeWaveform(decoded));
       setDuration(decoded.duration);
@@ -197,100 +279,32 @@ export default function App() {
       setCurrentTime(0);
       setSpeed(1);
       setPitch(0);
-      setShowPitch(false);
       setLoop(true);
-      setAudioSource(url);
-    } catch (e) {
+      baseOffsetRef.current = 0;
+      setLoading(false);
+    } catch {
       setError('Non riesco a leggere questo file. Prova con un MP3 o WAV.');
-    } finally {
-      setProcessing(false);
+      setLoading(false);
     }
   };
 
-  const [audioSource, setAudioSource] = useState('');
-
-  useEffect(() => {
-    if (!originalBufferRef.current || !originalUrlRef.current || !fileName) return;
-    if (speed === 1 && pitch === 0) {
-      const audio = audioRef.current;
-      const oldDuration = duration || originalBufferRef.current.duration;
-      const positionRatio = oldDuration > 0 ? (audio?.currentTime ?? currentTime) / oldDuration : 0;
-      const startRatio = oldDuration > 0 ? start / oldDuration : 0;
-      const endRatio = oldDuration > 0 ? end / oldDuration : 1;
-      resumeAfterProcessRef.current = !!audio && !audio.paused;
-      audio?.pause();
-      setPlaying(false);
-      pendingSeekRef.current = Math.min(originalBufferRef.current.duration, positionRatio * originalBufferRef.current.duration);
-      setDuration(originalBufferRef.current.duration);
-      setStart(startRatio * originalBufferRef.current.duration);
-      setEnd(Math.max(startRatio * originalBufferRef.current.duration + 0.1, endRatio * originalBufferRef.current.duration));
-      setCurrentTime(pendingSeekRef.current);
-      const oldUrl = activeUrlRef.current;
-      activeUrlRef.current = originalUrlRef.current;
-      setAudioSource(originalUrlRef.current);
-      if (oldUrl && oldUrl !== originalUrlRef.current) URL.revokeObjectURL(oldUrl);
-      return;
-    }
-
-    const processId = ++processIdRef.current;
-    const timer = window.setTimeout(async () => {
-      const audio = audioRef.current;
-      const oldDuration = duration || originalBufferRef.current!.duration;
-      const positionRatio = oldDuration > 0 ? (audio?.currentTime ?? currentTime) / oldDuration : 0;
-      const startRatio = oldDuration > 0 ? start / oldDuration : 0;
-      const endRatio = oldDuration > 0 ? end / oldDuration : 1;
-      resumeAfterProcessRef.current = !!audio && !audio.paused;
-      audio?.pause();
-      setPlaying(false);
-      setProcessing(true);
-      setError('');
-
-      try {
-        // Yield once so the processing state can render before the CPU-heavy render.
-        await new Promise(resolve => window.setTimeout(resolve, 30));
-        const rendered = renderAudio(originalBufferRef.current!, speed, pitch);
-        if (processId !== processIdRef.current) return;
-
-        const nextUrl = URL.createObjectURL(encodeWav(rendered));
-        const previousUrl = activeUrlRef.current;
-        activeUrlRef.current = nextUrl;
-        const nextDuration = rendered.duration;
-        pendingSeekRef.current = Math.min(nextDuration, positionRatio * nextDuration);
-        setDuration(nextDuration);
-        setStart(startRatio * nextDuration);
-        setEnd(Math.max(startRatio * nextDuration + 0.1, endRatio * nextDuration));
-        setCurrentTime(pendingSeekRef.current);
-        setAudioSource(nextUrl);
-        if (previousUrl && previousUrl !== originalUrlRef.current) URL.revokeObjectURL(previousUrl);
-      } catch (e) {
-        if (processId === processIdRef.current) setError('Problema durante il cambio di velocità o intonazione. Riprova con un file più corto.');
-      } finally {
-        if (processId === processIdRef.current) setProcessing(false);
-      }
-    }, 350);
-
-    return () => window.clearTimeout(timer);
-  // duration/start/end/currentTime are intentionally read when the user changes processing controls.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [speed, pitch, fileName]);
-
-  const onLoadedMetadata = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (pendingSeekRef.current !== null) {
-      audio.currentTime = pendingSeekRef.current;
-      pendingSeekRef.current = null;
-    }
-    if (resumeAfterProcessRef.current) {
-      resumeAfterProcessRef.current = false;
-      audio.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+  const togglePlayback = async () => {
+    if (!bufferRef.current || loading) return;
+    if (playingRef.current) {
+      baseOffsetRef.current = currentOffset();
+      stopPlayback();
+      setCurrentTime(baseOffsetRef.current);
+    } else {
+      await startPlayback(currentTime < start || currentTime >= end ? start : currentTime);
     }
   };
 
   const updateMarker = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current || !waveformRef.current || !duration) return;
     const rect = waveformRef.current.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const innerLeft = rect.left + 18;
+    const innerWidth = Math.max(1, rect.width - 36);
+    const ratio = Math.max(0, Math.min(1, (event.clientX - innerLeft) / innerWidth));
     const time = ratio * duration;
     if (dragRef.current === 'start') setStart(Math.min(time, end - 0.08));
     if (dragRef.current === 'end') setEnd(Math.max(time, start + 0.08));
@@ -304,169 +318,158 @@ export default function App() {
   };
 
   const handleWaveformPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (dragRef.current || !duration || processing) return;
+    if (dragRef.current || !duration) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left - 18) / Math.max(1, rect.width - 36)));
     const time = ratio * duration;
-    if (audioRef.current) {
-      audioRef.current.currentTime = time;
-      setCurrentTime(time);
-    }
-  };
-
-  const togglePlayback = async () => {
-    const audio = audioRef.current;
-    if (!audio || processing || !audioSource) return;
-    if (!audio.paused) {
-      audio.pause();
-      setPlaying(false);
-      return;
-    }
-    if (audio.currentTime < start || audio.currentTime >= end) audio.currentTime = start;
-    try {
-      await audio.play();
-      setPlaying(true);
-    } catch {
-      setError('Il browser non è riuscito ad avviare la riproduzione.');
-    }
-  };
-
-  const onTimeUpdate = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.currentTime >= end) {
-      if (loop) {
-        audio.currentTime = start;
-        if (audio.paused) audio.play().catch(() => setPlaying(false));
-      } else {
-        audio.pause();
-        audio.currentTime = start;
-        setPlaying(false);
-      }
-    }
-    setCurrentTime(audio.currentTime);
+    if (playingRef.current) void startPlayback(time);
+    else { baseOffsetRef.current = time; setCurrentTime(time); }
   };
 
   const resetRange = () => {
     setStart(0);
     setEnd(duration);
-    if (audioRef.current) audioRef.current.currentTime = 0;
+    baseOffsetRef.current = 0;
     setCurrentTime(0);
+    if (playingRef.current) void startPlayback(0);
   };
 
-  const startPct = duration ? (start / duration) * 100 : 0;
-  const endPct = duration ? (end / duration) * 100 : 100;
-  const playPct = duration ? (currentTime / duration) * 100 : 0;
+  const changeSpeed = (value: number) => {
+    const offset = currentOffset();
+    baseOffsetRef.current = offset;
+    startedAtRef.current = contextRef.current?.currentTime ?? 0;
+    speedRef.current = value;
+    if (soundTouchRef.current) soundTouchRef.current.tempo = value;
+    setSpeed(value);
+  };
+
+  const changePitch = (value: number) => {
+    pitchRef.current = value;
+    if (soundTouchRef.current) soundTouchRef.current.pitch = Math.pow(2, value / 12);
+    setPitch(value);
+  };
+
+  const changeLoop = () => {
+    const offset = currentOffset();
+    const next = !loopRef.current;
+    loopRef.current = next;
+    setLoop(next);
+    if (playingRef.current) void startPlayback(offset);
+  };
+
+  const downloadLoop = async () => {
+    const buffer = bufferRef.current;
+    if (!buffer || exporting) return;
+    setExporting(true);
+    setError('');
+    try {
+      const rendered = renderSelection(buffer, start, end, speed, pitch);
+      const mp3 = await encodeMp3(rendered);
+      const blobUrl = URL.createObjectURL(mp3);
+      const anchor = document.createElement('a');
+      const cleanName = fileName.replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '-');
+      anchor.href = blobUrl;
+      anchor.download = 'inLoop-' + (cleanName || 'loop') + '.mp3';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Non riesco a creare il file MP3.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const startPct = duration ? (start / duration) * 96 + 2 : 2;
+  const endPct = duration ? (end / duration) * 96 + 2 : 98;
+  const playPct = duration ? (currentTime / duration) * 96 + 2 : 2;
 
   return (
     <main className="studio-shell">
       <header className="studio-header">
-        <div className="brand-title" aria-label="ABCD method audio">
-          <span className="letter-a">A</span><span className="letter-b">B</span><span className="letter-c">C</span><span className="letter-d">D</span>
-          <span className="brand-subtitle">method:audio</span>
-        </div>
-        <p>Prodotto da <a href="https://batterista.online" target="_blank" rel="noreferrer">Batterista Online</a></p>
+        <a className="brand-lockup" href="https://www.batterista.online/" aria-label="Batterista Online">
+          <img src={LOGO_URL} alt="Batterista Online" />
+          <span>inLoop</span>
+        </a>
       </header>
-
       <section className="studio-card">
         {!fileName ? (
           <label className="upload-zone">
             <input type="file" accept="audio/*" onChange={event => loadFile(event.target.files?.[0])} />
-            <span className="upload-symbol"><Upload size={23} /></span>
+            <span className="upload-symbol"><Upload size={25} /></span>
             <strong>Carica una canzone</strong>
-            <span>Trascina qui il tuo file oppure selezionalo dal dispositivo</span>
+            <span>Seleziona un file audio dal tuo dispositivo</span>
             <span className="upload-cta">Scegli file</span>
-            <small>Il file resta sul tuo dispositivo</small>
           </label>
         ) : (
           <>
             <div className="track-row">
-              <div className="track-symbol"><Music2 size={20} /></div>
-              <div className="track-meta">
-                <strong title={fileName}>{fileName}</strong>
-                <span>{processing ? 'Elaborazione audio…' : formatTime(duration)}</span>
-              </div>
-              <label className="change-track">
-                <input type="file" accept="audio/*" onChange={event => loadFile(event.target.files?.[0])} />
-                Cambia brano
-              </label>
+              <div className="track-symbol"><Music2 size={21} /></div>
+              <div className="track-meta"><strong title={fileName}>{fileName}</strong><span>{formatTime(duration)}</span></div>
+              <label className="change-track"><input type="file" accept="audio/*" onChange={event => loadFile(event.target.files?.[0])} />Cambia brano</label>
             </div>
-
             <div className="wave-heading">
-              <div>
-                <span className="section-kicker">SELEZIONE LOOP</span>
-                <p>Trascina i due marcatori per scegliere il passaggio</p>
-              </div>
-              <button className="subtle-button" onClick={resetRange}><RotateCcw size={14} /> Tutto</button>
+              <span className="section-kicker">SELEZIONA IL LOOP</span>
+              <button className="subtle-button" onClick={resetRange}><RotateCcw size={15} /> Tutto il brano</button>
             </div>
-
             <div
               ref={waveformRef}
-              className={`waveform ${processing ? 'waveform-disabled' : ''}`}
+              className="waveform"
               onPointerDown={handleWaveformPointerDown}
               onPointerMove={updateMarker}
               onPointerUp={() => { dragRef.current = null; }}
               onPointerCancel={() => { dragRef.current = null; }}
+              onLostPointerCapture={() => { dragRef.current = null; }}
             >
               <div className="wave-bars">
                 {waveform.map((height, index) => {
                   const pct = (index / Math.max(1, waveform.length - 1)) * 100;
-                  const selected = pct >= startPct && pct <= endPct;
-                  return <i key={index} style={{ height: `${Math.max(5, height * 100)}%` }} className={selected ? 'wave-bar selected' : 'wave-bar'} />;
+                  const selected = pct >= (start / duration) * 100 && pct <= (end / duration) * 100;
+                  return <i key={index} style={{ height: Math.max(6, height * 100) + '%', animationDelay: (index * -0.055) + 's' }} className={selected ? 'wave-bar selected' : 'wave-bar'} />;
                 })}
               </div>
-              <div className="wave-dim" style={{ left: 0, width: `${startPct}%` }} />
-              <div className="wave-dim" style={{ left: `${endPct}%`, right: 0 }} />
-              <div className="loop-region" style={{ left: `${startPct}%`, width: `${Math.max(0, endPct - startPct)}%` }} />
-              <div className="playhead" style={{ left: `${playPct}%` }} />
-              <button className="wave-marker marker-start" style={{ left: `${startPct}%` }} onPointerDown={event => beginMarkerDrag('start', event)} aria-label="Sposta inizio loop"><span>A</span></button>
-              <button className="wave-marker marker-end" style={{ left: `${endPct}%` }} onPointerDown={event => beginMarkerDrag('end', event)} aria-label="Sposta fine loop"><span>B</span></button>
+              <div className="wave-dim" style={{ left: 0, width: startPct + '%' }} />
+              <div className="wave-dim" style={{ left: endPct + '%', right: 0 }} />
+              <div className="loop-region" style={{ left: startPct + '%', width: Math.max(0, endPct - startPct) + '%' }} />
+              <div className="playhead" style={{ left: playPct + '%' }} />
+              <button className="wave-marker marker-start" style={{ left: startPct + '%' }} onPointerDown={event => beginMarkerDrag('start', event)} aria-label="Sposta inizio loop"><span>A</span></button>
+              <button className="wave-marker marker-end" style={{ left: endPct + '%' }} onPointerDown={event => beginMarkerDrag('end', event)} aria-label="Sposta fine loop"><span>B</span></button>
             </div>
-
             <div className="range-readout">
-              <div><span>INIZIO A</span><strong>{formatTime(start)}</strong></div>
+              <div><span>A · INIZIO</span><strong>{formatTime(start)}</strong></div>
               <div className="range-line" />
-              <div className="range-end"><span>FINE B</span><strong>{formatTime(end)}</strong></div>
+              <div className="range-end"><span>B · FINE</span><strong>{formatTime(end)}</strong></div>
             </div>
-
             <div className="transport-row">
-              <button className="play-button" onClick={togglePlayback} disabled={processing}>
-                {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
+              <button className="play-button" onClick={togglePlayback} disabled={loading}>
+                {playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}
                 {playing ? 'Pausa' : 'Riproduci'}
               </button>
-              <button className={`loop-button ${loop ? 'active' : ''}`} onClick={() => setLoop(value => !value)} aria-pressed={loop}>
-                <Repeat2 size={17} /> Loop {loop ? 'attivo' : 'disattivato'}
+              <button className={'loop-button ' + (loop ? 'active' : '')} onClick={changeLoop} aria-pressed={loop}>
+                <Repeat2 size={18} /> {loop ? 'Loop attivo' : 'Loop disattivato'}
               </button>
             </div>
-
-            <div className="control-section">
-              <div className="control-label">
-                <div><span className="section-kicker">VELOCITÀ</span><small>Rallenta o accelera senza cambiare intonazione</small></div>
-                <strong>{Math.round(speed * 100)}<small>%</small></strong>
+            <div className="audio-controls">
+              <div className="control-card">
+                <div className="control-label"><span>Velocità</span><strong>{Math.round(speed * 100)}%</strong></div>
+                <input aria-label="Velocità" className="studio-slider speed-slider" type="range" min="0.5" max="1.5" step="0.01" value={speed} onChange={event => changeSpeed(Number(event.target.value))} />
+                <div className="slider-foot"><span>50%</span><button onClick={() => changeSpeed(1)}>Originale</button><span>150%</span></div>
               </div>
-              <input className="studio-slider speed-slider" type="range" min="0.5" max="1.5" step="0.01" value={speed} onChange={event => setSpeed(Number(event.target.value))} disabled={processing} />
-              <div className="slider-foot"><span>50%</span><button onClick={() => setSpeed(1)} disabled={processing}>Velocità originale</button><span>150%</span></div>
+              <div className="control-card">
+                <div className="control-label"><span>Pitch</span><strong>{pitch > 0 ? '+' : ''}{pitch} st</strong></div>
+                <input aria-label="Pitch" className="studio-slider pitch-slider" type="range" min="-12" max="12" step="1" value={pitch} onChange={event => changePitch(Number(event.target.value))} />
+                <div className="slider-foot"><span>−12</span><button onClick={() => changePitch(0)}>Originale</button><span>+12</span></div>
+              </div>
             </div>
-
-            <div className="pitch-toggle-row">
-              <button className="pitch-toggle" onClick={() => setShowPitch(value => !value)} aria-expanded={showPitch}>
-                <SlidersHorizontal size={15} /> Intonazione <span>{showPitch ? '−' : '+'}</span>
-              </button>
-              {showPitch && <div className="pitch-control">
-                <div className="control-label"><div><span className="section-kicker">PITCH</span><small>Regola l'intonazione indipendentemente dalla velocità</small></div><strong>{pitch > 0 ? '+' : ''}{pitch}<small> st</small></strong></div>
-                <input className="studio-slider pitch-slider" type="range" min="-12" max="12" step="1" value={pitch} onChange={event => setPitch(Number(event.target.value))} disabled={processing} />
-                <div className="slider-foot"><span>−12</span><button onClick={() => setPitch(0)} disabled={processing}>Originale</button><span>+12</span></div>
-              </div>}
-            </div>
-
-            {processing && <div className="processing-note"><span className="processing-dot" /> Sto preparando l'audio con la nuova impostazione…</div>}
+            <button className="download-button" onClick={downloadLoop} disabled={exporting}>
+              <Download size={19} /> {exporting ? 'Creo il file MP3…' : 'Scarica il loop MP3'}
+            </button>
             {error && <p className="error-note">{error}</p>}
-            <audio ref={audioRef} src={audioSource || undefined} onLoadedMetadata={onLoadedMetadata} onTimeUpdate={onTimeUpdate} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
           </>
         )}
       </section>
-
-      <footer className="studio-footer">ABCD method:audio <span>·</span> uno strumento gratuito di <a href="https://batterista.online" target="_blank" rel="noreferrer">Batterista Online</a></footer>
+      {loading && <p className="status-note">Caricamento del brano…</p>}
     </main>
   );
 }
