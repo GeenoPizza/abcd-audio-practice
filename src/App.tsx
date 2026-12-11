@@ -212,11 +212,23 @@ export default function App() {
   useEffect(() => {
     if (!originalBufferRef.current || !originalUrlRef.current || !fileName) return;
     if (speed === 1 && pitch === 0) {
+      const audio = audioRef.current;
+      const oldDuration = duration || originalBufferRef.current.duration;
+      const positionRatio = oldDuration > 0 ? (audio?.currentTime ?? currentTime) / oldDuration : 0;
+      const startRatio = oldDuration > 0 ? start / oldDuration : 0;
+      const endRatio = oldDuration > 0 ? end / oldDuration : 1;
+      resumeAfterProcessRef.current = !!audio && !audio.paused;
+      audio?.pause();
+      setPlaying(false);
+      pendingSeekRef.current = Math.min(originalBufferRef.current.duration, positionRatio * originalBufferRef.current.duration);
+      setDuration(originalBufferRef.current.duration);
+      setStart(startRatio * originalBufferRef.current.duration);
+      setEnd(Math.max(startRatio * originalBufferRef.current.duration + 0.1, endRatio * originalBufferRef.current.duration));
+      setCurrentTime(pendingSeekRef.current);
       const oldUrl = activeUrlRef.current;
       activeUrlRef.current = originalUrlRef.current;
-      if (oldUrl && oldUrl !== originalUrlRef.current) URL.revokeObjectURL(oldUrl);
-      setDuration(originalBufferRef.current.duration);
       setAudioSource(originalUrlRef.current);
+      if (oldUrl && oldUrl !== originalUrlRef.current) URL.revokeObjectURL(oldUrl);
       return;
     }
 
