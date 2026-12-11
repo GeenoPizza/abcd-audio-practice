@@ -1,21 +1,14 @@
 {
-  "name": "ABCD method:audio",
-  "short_name": "ABCD Audio",
-  "description": "Metodo ABCD per musicisti",
+  "name": "inLoop",
+  "short_name": "inLoop",
+  "description": "Strumento per isolare e studiare passaggi musicali",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0d0e",
-  "theme_color": "#5dda9d",
+  "background_color": "#101216",
+  "theme_color": "#35e0c1",
   "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
