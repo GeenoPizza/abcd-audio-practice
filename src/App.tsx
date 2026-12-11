@@ -56,7 +56,7 @@ export default function App() {
       playerRef.current.loopStart = start;
       playerRef.current.loopEnd = Math.max(start + 0.1, end);
     }
-    if (pitchRef.current) pitchRef.current.pitch = pitch;
+    if (pitchRef.current) pitchRef.current.pitch = pitch - (12 * Math.log2(speed));
   }, [speed, pitch, loop, start, end]);
 
   useEffect(() => {
