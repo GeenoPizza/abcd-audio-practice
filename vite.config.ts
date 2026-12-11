@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'ABCD method:audio',
-        short_name: 'ABCD Audio',
-        description: 'Metodo ABCD per musicisti',
+        name: 'LoopLab',
+        short_name: 'LoopLab',
+        description: 'Rallenta, accelera e crea loop dei tuoi passaggi musicali',
         theme_color: '#5dda9d',
         background_color: '#0b0d0e',
         display: 'standalone',
