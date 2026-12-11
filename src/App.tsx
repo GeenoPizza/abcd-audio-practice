@@ -32,7 +32,6 @@ export default function App() {
         setEnd(Math.min(20, length));
         setLoading(false);
       },
-      onerror: () => setLoading(false),
     });
 
     player.connect(pitchShift);
@@ -44,6 +43,7 @@ export default function App() {
       player.stop();
       player.dispose();
       pitchShift.dispose();
+      URL.revokeObjectURL(audioUrl);
       playerRef.current = null;
       pitchRef.current = null;
     };
