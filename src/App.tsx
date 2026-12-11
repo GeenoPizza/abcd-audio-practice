@@ -31,6 +31,22 @@ function makeWaveform(buffer: AudioBuffer, bars = 240) {
   return values.map(value => peak > 0 ? Math.max(0.035, value / peak) : 0.035);
 }
 
+function waveColor(index: number, total: number) {
+  const stops = [
+    { at: 0, color: [136, 167, 208] },
+    { at: 0.34, color: [194, 182, 138] },
+    { at: 0.67, color: [217, 168, 138] },
+    { at: 1, color: [138, 183, 170] },
+  ];
+  const position = total > 1 ? index / (total - 1) : 0;
+  const next = stops.findIndex(stop => stop.at >= position);
+  const right = stops[Math.max(1, next)];
+  const left = stops[Math.max(0, next - 1)];
+  const amount = (position - left.at) / (right.at - left.at || 1);
+  const rgb = left.color.map((value, channel) => Math.round(value + (right.color[channel] - value) * amount));
+  return `rgb(${rgb.join(',')})`;
+}
+
 function encodeWav(buffer: AudioBuffer) {
   const channels = buffer.numberOfChannels;
   const frames = buffer.length;
@@ -337,7 +353,7 @@ export default function App() {
               <div className="wave-track">
                 <div className="wave-bars">
                   {waveform.map((height, index) => (
-                    <i key={index} style={{ height: `${Math.max(5, height * 100)}%` }} className="wave-bar" />
+                    <i key={index} style={{ height: `${Math.max(5, height * 100)}%`, backgroundColor: waveColor(index, waveform.length) }} className="wave-bar" />
                   ))}
                 </div>
                 <div className="wave-dim" style={{ left: 0, width: `${startPct}%` }} />
