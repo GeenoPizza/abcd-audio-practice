@@ -50,15 +50,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .wave-track { position:absolute;inset:0 20px; }
 .wave-bars { position:absolute;inset:12px 0;display:flex;align-items:center;justify-content:space-between;gap:2px; }
 .wave-bar { z-index:1;display:block;flex:1 1 0;min-width:1px;border-radius:5px;background:rgba(170,183,204,.2); }
-.wave-bar:nth-child(4n+1) { background:rgba(136,167,208,.62); }
-.wave-bar:nth-child(4n+2) { background:rgba(194,182,138,.62); }
-.wave-bar:nth-child(4n+3) { background:rgba(217,168,138,.62); }
-.wave-bar:nth-child(4n) { background:rgba(138,183,170,.62); }
-.waveform:has(.wave-bar) .wave-bars { isolation:isolate; }
 .wave-bar { animation: wave-shift 18s ease-in-out infinite alternate; }
-.wave-bar:nth-child(4n+2) { animation-delay:-4s; }
-.wave-bar:nth-child(4n+3) { animation-delay:-8s; }
-.wave-bar:nth-child(4n) { animation-delay:-12s; }
 .wave-dim { position:absolute;z-index:2;top:0;bottom:0;background:rgba(0,0,0,.55);pointer-events:none; }
 .loop-region { position:absolute;z-index:2;top:0;bottom:0;border-right:1px solid rgba(93,218,157,.28);border-left:1px solid rgba(93,218,157,.28);background:rgba(93,218,157,.045);pointer-events:none; }
 .playhead { position:absolute;z-index:4;top:0;bottom:0;width:2px;background:#f4f6fb;box-shadow:0 0 12px rgba(255,255,255,.7);pointer-events:none; }
