@@ -33,12 +33,13 @@ function makeWaveform(buffer: AudioBuffer, bars = 260) {
   return values.map(value => peak > 0 ? Math.max(0.045, value / peak) : 0.045);
 }
 
-function createSoundTouchFilter(buffer: AudioBuffer, startSeconds: number, endSeconds: number, tempo: number, pitch: number, shouldLoop: boolean) {
+function createSoundTouchFilter(buffer: AudioBuffer, startSeconds: number, endSeconds: number, tempo: number, pitch: number, shouldLoop: boolean, playFromSeconds = startSeconds) {
   const channels = buffer.numberOfChannels;
   const sampleRate = buffer.sampleRate;
   const firstFrame = Math.max(0, Math.floor(startSeconds * sampleRate));
   const lastFrame = Math.min(buffer.length, Math.floor(endSeconds * sampleRate));
   const segmentFrames = Math.max(1, lastFrame - firstFrame);
+  const initialFrame = Math.max(0, Math.min(segmentFrames - 1, Math.floor(playFromSeconds * sampleRate) - firstFrame));
   const soundtouch = new SoundTouch();
   soundtouch.tempo = tempo;
   soundtouch.pitch = Math.pow(2, pitch / 12);
@@ -47,7 +48,7 @@ function createSoundTouchFilter(buffer: AudioBuffer, startSeconds: number, endSe
     extract(target: Float32Array, requestedFrames: number, position: number) {
       let written = 0;
       for (let frame = 0; frame < requestedFrames; frame++) {
-        let relativeFrame = position + frame;
+        let relativeFrame = initialFrame + position + frame;
         if (shouldLoop) relativeFrame %= segmentFrames;
         else if (relativeFrame >= segmentFrames) break;
         const absoluteFrame = firstFrame + relativeFrame;
@@ -199,7 +200,7 @@ export default function App() {
     await context.resume();
     stopPlayback();
     const safeOffset = Math.max(startRef.current, Math.min(offset, endRef.current - 0.02));
-    const setup = createSoundTouchFilter(buffer, safeOffset, endRef.current, speedRef.current, pitchRef.current, loopRef.current);
+    const setup = createSoundTouchFilter(buffer, startRef.current, endRef.current, speedRef.current, pitchRef.current, loopRef.current, safeOffset);
     const processor = context.createScriptProcessor(4096, 0, setup.channels);
     filterRef.current = setup.filter;
     soundTouchRef.current = setup.soundtouch;
