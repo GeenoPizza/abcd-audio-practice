@@ -408,46 +408,46 @@ export default function App() {
       </header>
       <section className="studio-card">
         {!fileName ? (
-          <label className="upload-zone">
-            <input type="file" accept="audio/*" onChange={event => loadFile(event.target.files?.[0])} />
+          <label className="upload-zone upload-zone-compact">
+            <input type="file" accept="audio/*" disabled={loading} onChange={event => loadFile(event.target.files?.[0])} />
             <span className="upload-symbol"><Upload size={25} /></span>
-            <strong>Carica una canzone</strong>
+            <strong>{loading ? 'Caricamento del brano…' : 'Carica una canzone'}</strong>
             <span>Seleziona un file audio dal tuo dispositivo</span>
-            <span className="upload-cta">Scegli file</span>
+            <span className="upload-cta">{loading ? 'Attendi…' : 'Scegli file'}</span>
           </label>
         ) : (
-          <>
-            <div className="track-row">
-              <div className="track-symbol"><Music2 size={21} /></div>
-              <div className="track-meta"><strong title={fileName}>{fileName}</strong><span>{formatTime(duration)}</span></div>
-              <label className="change-track"><input type="file" accept="audio/*" onChange={event => loadFile(event.target.files?.[0])} />Cambia brano</label>
-            </div>
+          <div className="track-row">
+            <div className="track-symbol"><Music2 size={21} /></div>
+            <div className="track-meta"><strong title={fileName}>{fileName}</strong><span>{formatTime(duration)}</span></div>
+            <label className="change-track"><input type="file" accept="audio/*" onChange={event => loadFile(event.target.files?.[0])} />Cambia brano</label>
+          </div>
+        )}
             <div className="wave-heading">
               <span className="section-kicker">SELEZIONA IL LOOP</span>
-              <button className="subtle-button" onClick={resetRange}><RotateCcw size={15} /> Tutto il brano</button>
+              <button className="subtle-button" onClick={resetRange} disabled={!fileName || loading}><RotateCcw size={15} /> Tutto il brano</button>
             </div>
             <div
               ref={waveformRef}
-              className="waveform"
-              onPointerDown={handleWaveformPointerDown}
-              onPointerMove={updateMarker}
+              className={'waveform' + (!fileName ? ' waveform-empty' : '')}
+              onPointerDown={fileName ? handleWaveformPointerDown : undefined}
+              onPointerMove={fileName ? updateMarker : undefined}
               onPointerUp={() => { dragRef.current = null; }}
               onPointerCancel={() => { dragRef.current = null; }}
               onLostPointerCapture={() => { dragRef.current = null; }}
             >
               <div className="wave-bars">
-                {waveform.map((height, index) => {
+                {waveform.length ? waveform.map((height, index) => {
                   const pct = (index / Math.max(1, waveform.length - 1)) * 100;
                   const selected = pct >= (start / duration) * 100 && pct <= (end / duration) * 100;
                   return <i key={index} style={{ height: Math.max(6, height * 100) + '%', animationDelay: (index * -0.055) + 's' }} className={selected ? 'wave-bar selected' : 'wave-bar'} />;
-                })}
+                }) : <span className="wave-empty-label">La forma d’onda apparirà qui</span>}
               </div>
               <div className="wave-dim" style={{ left: 0, width: startPct + '%' }} />
               <div className="wave-dim" style={{ left: endPct + '%', right: 0 }} />
               <div className="loop-region" style={{ left: startPct + '%', width: Math.max(0, endPct - startPct) + '%' }} />
               <div className="playhead" style={{ left: playPct + '%' }} />
-              <button className="wave-marker marker-start" style={{ left: startPct + '%' }} onPointerDown={event => beginMarkerDrag('start', event)} aria-label="Sposta inizio loop"><span>A</span></button>
-              <button className="wave-marker marker-end" style={{ left: endPct + '%' }} onPointerDown={event => beginMarkerDrag('end', event)} aria-label="Sposta fine loop"><span>B</span></button>
+              <button disabled={!fileName || loading} className="wave-marker marker-start" style={{ left: startPct + '%' }} onPointerDown={event => beginMarkerDrag('start', event)} aria-label="Sposta inizio loop"><span>A</span></button>
+              <button disabled={!fileName || loading} className="wave-marker marker-end" style={{ left: endPct + '%' }} onPointerDown={event => beginMarkerDrag('end', event)} aria-label="Sposta fine loop"><span>B</span></button>
             </div>
             <div className="range-readout">
               <div><span>A · INIZIO</span><strong>{formatTime(start)}</strong></div>
@@ -455,35 +455,33 @@ export default function App() {
               <div className="range-end"><span>B · FINE</span><strong>{formatTime(end)}</strong></div>
             </div>
             <div className="transport-row">
-              <button className="play-button" onClick={togglePlayback} disabled={loading}>
+              <button className="play-button" onClick={togglePlayback} disabled={!fileName || loading}>
                 {playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}
                 {playing ? 'Pausa' : 'Riproduci'}
               </button>
-              <button className={'loop-button ' + (loop ? 'active' : '')} onClick={changeLoop} aria-pressed={loop}>
+              <button className={'loop-button ' + (loop ? 'active' : '')} onClick={changeLoop} aria-pressed={loop} disabled={!fileName || loading}>
                 <Repeat2 size={18} /> {loop ? 'Loop attivo' : 'Loop disattivato'}
               </button>
             </div>
             <div className="audio-controls">
               <div className="control-card">
                 <div className="control-label"><span>Velocità</span><strong>{Math.round(speed * 100)}%</strong></div>
-                <input aria-label="Velocità" className="studio-slider speed-slider" type="range" min="0.5" max="1.5" step="0.01" value={speed} onChange={event => changeSpeed(Number(event.target.value))} />
-                <div className="slider-foot"><span>50%</span><button onClick={() => changeSpeed(1)}>Originale</button><span>150%</span></div>
+                <input aria-label="Velocità" className="studio-slider speed-slider" type="range" min="0.5" max="1.5" step="0.01" value={speed} disabled={!fileName || loading} onChange={event => changeSpeed(Number(event.target.value))} />
+                <div className="slider-foot"><span>50%</span><button disabled={!fileName || loading} onClick={() => changeSpeed(1)}>Originale</button><span>150%</span></div>
               </div>
               <div className="control-card">
                 <div className="control-label"><span>Pitch</span><strong>{pitch > 0 ? '+' : ''}{pitch} st</strong></div>
-                <input aria-label="Pitch" className="studio-slider pitch-slider" type="range" min="-12" max="12" step="1" value={pitch} onChange={event => changePitch(Number(event.target.value))} />
-                <div className="slider-foot"><span>−12</span><button onClick={() => changePitch(0)}>Originale</button><span>+12</span></div>
+                <input aria-label="Pitch" className="studio-slider pitch-slider" type="range" min="-12" max="12" step="1" value={pitch} disabled={!fileName || loading} onChange={event => changePitch(Number(event.target.value))} />
+                <div className="slider-foot"><span>−12</span><button disabled={!fileName || loading} onClick={() => changePitch(0)}>Originale</button><span>+12</span></div>
               </div>
             </div>
-            <button className="download-button" onClick={downloadLoop} disabled={exporting}>
+            <button className="download-button" onClick={downloadLoop} disabled={!fileName || loading || exporting}>
               <Download size={19} /> {exporting ? 'Creo il file MP3…' : 'Scarica Loop'}
             </button>
             {error && <p className="error-note">{error}</p>}
-          </>
-        )}
       </section>
       <footer className="studio-footer">inLoop - uno strumento gratuito prodotto da <a href="https://www.batterista.online" target="_blank" rel="noreferrer">Batterista Online</a></footer>
-      {loading && <p className="status-note">Caricamento del brano…</p>}
+      {loading && fileName && <p className="status-note">Caricamento del brano…</p>}
     </main>
   );
 }
