@@ -76,3 +76,20 @@ button,input { font:inherit; } button { cursor:pointer; } button:disabled { opac
  .slider-foot { font-size:10px; } .slider-foot button { font-size:10px; }
 }
 @media(max-width:370px) { .audio-controls { grid-template-columns:1fr; } }
+
+/* Initial state: keep the complete inLoop workspace visible before audio is loaded. */
+.upload-zone-compact{min-height:150px;display:grid;grid-template-columns:62px 1fr;grid-template-rows:auto auto;justify-items:start;align-content:center;column-gap:18px;row-gap:5px;text-align:left;padding:22px 26px;}
+.upload-zone-compact .upload-symbol{grid-row:1 / span 3;align-self:center;}
+.upload-zone-compact strong{align-self:end;font-size:18px;}
+.upload-zone-compact>span:nth-of-type(2){font-size:13px;}
+.upload-zone-compact .upload-cta{grid-column:2;margin-top:7px;padding:8px 17px;font-size:13px;}
+.waveform-empty{display:grid;place-items:center;cursor:default;background:linear-gradient(180deg,rgba(4,7,12,.92),rgba(13,17,24,.96));}
+.wave-empty-label{color:rgba(174,184,199,.45);font-size:13px;letter-spacing:.02em;}
+.waveform-empty .wave-dim,.waveform-empty .loop-region,.waveform-empty .playhead,.waveform-empty .wave-marker{display:none;}
+.waveform-empty .wave-bars{inset:12px 18px;opacity:.22;}
+@media(max-width:600px){
+ .upload-zone-compact{min-height:132px;grid-template-columns:48px 1fr;column-gap:13px;padding:18px 15px;}
+ .upload-zone-compact .upload-symbol{width:48px;height:48px;border-radius:15px;}
+ .upload-zone-compact strong{font-size:16px;}
+ .upload-zone-compact>span:nth-of-type(2){font-size:12px;}
+}
