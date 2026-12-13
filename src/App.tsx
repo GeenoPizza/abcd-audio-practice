@@ -438,7 +438,7 @@ export default function App() {
             >
               <div className="wave-bars">
                 {waveform.length ? waveform.map((height, index) => {
-                  const pct = (index / Math.max(1, waveform.length - 1)) * 100;
+                  const pct = ((index + 0.5) / waveform.length) * 100;
                   const selected = pct >= startPct && pct <= endPct;
                   return <i key={index} style={{ height: Math.max(6, height * 100) + '%', animationDelay: (index * -0.055) + 's' }} className={selected ? 'wave-bar selected' : 'wave-bar'} />;
                 }) : <span className="wave-empty-label">La forma d’onda apparirà qui</span>}
