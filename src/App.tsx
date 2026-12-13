@@ -315,8 +315,8 @@ export default function App() {
   const updateMarker = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current || !waveformRef.current || !duration) return;
     const rect = waveformRef.current.getBoundingClientRect();
-    const innerLeft = rect.left + 18;
-    const innerWidth = Math.max(1, rect.width - 36);
+    const innerLeft = rect.left + rect.width * 0.02;
+    const innerWidth = Math.max(1, rect.width * 0.96);
     const ratio = Math.max(0, Math.min(1, (event.clientX - innerLeft) / innerWidth));
     const time = ratio * duration;
     if (dragRef.current === 'start') setStart(Math.min(time, end - 0.08));
@@ -333,7 +333,9 @@ export default function App() {
   const handleWaveformPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (dragRef.current || !duration) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left - 18) / Math.max(1, rect.width - 36)));
+    const innerLeft = rect.left + rect.width * 0.02;
+    const innerWidth = Math.max(1, rect.width * 0.96);
+    const ratio = Math.max(0, Math.min(1, (event.clientX - innerLeft) / innerWidth));
     const time = ratio * duration;
     if (playingRef.current) void startPlayback(time);
     else { baseOffsetRef.current = time; setCurrentTime(time); }
@@ -436,8 +438,8 @@ export default function App() {
             >
               <div className="wave-bars">
                 {waveform.length ? waveform.map((height, index) => {
-                  const pct = (index / Math.max(1, waveform.length - 1)) * 100;
-                  const selected = pct >= (start / duration) * 100 && pct <= (end / duration) * 100;
+                  const pct = 2 + (index / Math.max(1, waveform.length - 1)) * 96;
+                  const selected = pct >= startPct && pct <= endPct;
                   return <i key={index} style={{ height: Math.max(6, height * 100) + '%', animationDelay: (index * -0.055) + 's' }} className={selected ? 'wave-bar selected' : 'wave-bar'} />;
                 }) : <span className="wave-empty-label">La forma d’onda apparirà qui</span>}
               </div>
