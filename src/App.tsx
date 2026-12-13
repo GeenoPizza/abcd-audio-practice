@@ -413,7 +413,6 @@ export default function App() {
             <span className="upload-symbol"><Upload size={25} /></span>
             <strong>{loading ? 'Caricamento del brano…' : 'Carica una canzone'}</strong>
             <span>Seleziona un file audio dal tuo dispositivo</span>
-            <span className="upload-cta">{loading ? 'Attendi…' : 'Scegli file'}</span>
           </label>
         ) : (
           <div className="track-row">
