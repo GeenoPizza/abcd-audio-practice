@@ -26,9 +26,9 @@ button,input { font:inherit; } button { cursor:pointer; } button:disabled { opac
 .section-kicker { color:#aab6c6; font-size:12px; font-weight:800; letter-spacing:.16em; }
 .subtle-button { display:inline-flex; align-items:center; gap:7px; padding:7px 0; border:0; background:transparent; color:#a9c8ec; font-size:13px; font-weight:700; }
 .waveform { position:relative; height:174px; overflow:hidden; border:1px solid rgba(255,255,255,.1); border-radius:17px; background:linear-gradient(180deg,rgba(4,7,12,.92),rgba(13,17,24,.96)); cursor:crosshair; touch-action:none; user-select:none; }
-.wave-bars { position:absolute; inset:12px 2%; display:flex; align-items:center; justify-content:space-between; gap:2px; }
+.wave-bars { position:absolute; inset:12px 2%; display:flex; align-items:center; justify-content:space-between; gap:0; }
 .wave-overlay { position:absolute; left:2%; right:2%; top:0; bottom:0; pointer-events:none; }
-.wave-bar { z-index:1; display:block; flex:1 1 0; min-width:1px; border-radius:5px; background:linear-gradient(180deg,var(--aqua),var(--blue),var(--violet),var(--coral)); background-size:100% 300%; animation:waveColorFlow 10s ease-in-out infinite alternate; opacity:.28; }
+.wave-bar { z-index:1; display:block; flex:1 1 0; min-width:0; margin:0 0.28%; border-radius:5px; background:linear-gradient(180deg,var(--aqua),var(--blue),var(--violet),var(--coral)); background-size:100% 300%; animation:waveColorFlow 10s ease-in-out infinite alternate; opacity:.28; }
 .wave-bar.selected { opacity:.98; filter:saturate(1.18) brightness(1.08); }
 @keyframes waveColorFlow { 0%{background-position:50% 0%;} 50%{background-position:50% 55%;} 100%{background-position:50% 100%;} }
 .wave-dim { position:absolute; z-index:0; top:0; bottom:0; background:rgba(0,0,0,.58); pointer-events:none; }
