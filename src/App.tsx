@@ -285,7 +285,7 @@ export default function App() {
       const decoded = await context.decodeAudioData(await selected.arrayBuffer());
       bufferRef.current = decoded;
       setFileName(selected.name);
-      setWaveform(makeWaveform(decoded));
+      setWaveform(makeWaveform(decoded, Math.min(260, Math.max(90, Math.round(window.innerWidth * 0.3)))));
       setDuration(decoded.duration);
       setStart(0);
       setEnd(decoded.duration);
