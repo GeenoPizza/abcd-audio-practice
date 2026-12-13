@@ -30,7 +30,7 @@ button,input { font:inherit; } button { cursor:pointer; } button:disabled { opac
 .wave-bar { z-index:1; display:block; flex:1 1 0; min-width:1px; border-radius:5px; background:linear-gradient(180deg,var(--aqua),var(--blue),var(--violet),var(--coral)); background-size:100% 300%; animation:waveColorFlow 10s ease-in-out infinite alternate; opacity:.28; }
 .wave-bar.selected { opacity:.98; filter:saturate(1.18) brightness(1.08); }
 @keyframes waveColorFlow { 0%{background-position:50% 0%;} 50%{background-position:50% 55%;} 100%{background-position:50% 100%;} }
-.wave-dim { position:absolute; z-index:2; top:0; bottom:0; background:rgba(0,0,0,.58); pointer-events:none; }
+.wave-dim { position:absolute; z-index:0; top:0; bottom:0; background:rgba(0,0,0,.58); pointer-events:none; }
 .loop-region { position:absolute; z-index:2; top:0; bottom:0; border-right:1px solid rgba(53,224,193,.42); border-left:1px solid rgba(53,224,193,.42); background:rgba(53,224,193,.055); pointer-events:none; }
 .playhead { position:absolute; z-index:4; top:0; bottom:0; width:2px; background:#fff; box-shadow:0 0 13px rgba(255,255,255,.85); pointer-events:none; }
 .wave-marker { position:absolute; z-index:5; top:0; bottom:0; width:28px; margin-left:-14px; padding:0; border:0; background:transparent; touch-action:none; }
