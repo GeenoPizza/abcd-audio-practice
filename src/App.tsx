@@ -314,10 +314,10 @@ export default function App() {
 
   const updateMarker = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current || !waveformRef.current || !duration) return;
-    const rect = waveformRef.current.getBoundingClientRect();
-    const innerLeft = rect.left + rect.width * 0.02;
-    const innerWidth = Math.max(1, rect.width * 0.96);
-    const ratio = Math.max(0, Math.min(1, (event.clientX - innerLeft) / innerWidth));
+    const overlay = waveformRef.current.querySelector('.wave-overlay');
+    if (!overlay) return;
+    const rect = overlay.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)));
     const time = ratio * duration;
     if (dragRef.current === 'start') setStart(Math.min(time, end - 0.08));
     if (dragRef.current === 'end') setEnd(Math.max(time, start + 0.08));
@@ -332,10 +332,10 @@ export default function App() {
 
   const handleWaveformPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (dragRef.current || !duration) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const innerLeft = rect.left + rect.width * 0.02;
-    const innerWidth = Math.max(1, rect.width * 0.96);
-    const ratio = Math.max(0, Math.min(1, (event.clientX - innerLeft) / innerWidth));
+    const overlay = event.currentTarget.querySelector('.wave-overlay');
+    if (!overlay) return;
+    const rect = overlay.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)));
     const time = ratio * duration;
     if (playingRef.current) void startPlayback(time);
     else { baseOffsetRef.current = time; setCurrentTime(time); }
@@ -396,9 +396,9 @@ export default function App() {
     }
   };
 
-  const startPct = duration ? (start / duration) * 96 + 2 : 2;
-  const endPct = duration ? (end / duration) * 96 + 2 : 98;
-  const playPct = duration ? (currentTime / duration) * 96 + 2 : 2;
+  const startPct = duration ? (start / duration) * 100 : 0;
+  const endPct = duration ? (end / duration) * 100 : 100;
+  const playPct = duration ? (currentTime / duration) * 100 : 0;
 
   return (
     <main className="studio-shell">
@@ -438,17 +438,19 @@ export default function App() {
             >
               <div className="wave-bars">
                 {waveform.length ? waveform.map((height, index) => {
-                  const pct = 2 + (index / Math.max(1, waveform.length - 1)) * 96;
+                  const pct = (index / Math.max(1, waveform.length - 1)) * 100;
                   const selected = pct >= startPct && pct <= endPct;
                   return <i key={index} style={{ height: Math.max(6, height * 100) + '%', animationDelay: (index * -0.055) + 's' }} className={selected ? 'wave-bar selected' : 'wave-bar'} />;
                 }) : <span className="wave-empty-label">La forma d’onda apparirà qui</span>}
               </div>
-              <div className="wave-dim" style={{ left: 0, width: startPct + '%' }} />
-              <div className="wave-dim" style={{ left: endPct + '%', right: 0 }} />
-              <div className="loop-region" style={{ left: startPct + '%', width: Math.max(0, endPct - startPct) + '%' }} />
-              <div className="playhead" style={{ left: playPct + '%' }} />
-              <button disabled={!fileName || loading} className="wave-marker marker-start" style={{ left: startPct + '%' }} onPointerDown={event => beginMarkerDrag('start', event)} aria-label="Sposta inizio loop"><span>A</span></button>
-              <button disabled={!fileName || loading} className="wave-marker marker-end" style={{ left: endPct + '%' }} onPointerDown={event => beginMarkerDrag('end', event)} aria-label="Sposta fine loop"><span>B</span></button>
+              <div className="wave-overlay">
+                <div className="wave-dim" style={{ left: 0, width: startPct + '%' }} />
+                <div className="wave-dim" style={{ left: endPct + '%', right: 0 }} />
+                <div className="loop-region" style={{ left: startPct + '%', width: Math.max(0, endPct - startPct) + '%' }} />
+                <div className="playhead" style={{ left: playPct + '%' }} />
+                <button disabled={!fileName || loading} className="wave-marker marker-start" style={{ left: startPct + '%' }} onPointerDown={event => beginMarkerDrag('start', event)} aria-label="Sposta inizio loop"><span>A</span></button>
+                <button disabled={!fileName || loading} className="wave-marker marker-end" style={{ left: endPct + '%' }} onPointerDown={event => beginMarkerDrag('end', event)} aria-label="Sposta fine loop"><span>B</span></button>
+              </div>
             </div>
             <div className="range-readout">
               <div><span>A · INIZIO</span><strong>{formatTime(start)}</strong></div>
