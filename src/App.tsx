@@ -407,6 +407,20 @@ export default function App() {
           <img src={LOGO_URL} alt="Batterista Online" />
           <span><span className="brand-in">in</span><span className="brand-loop">Loop</span></span>
         </a>
+        
+<div class="bo-tools-switcher" data-current="inloop">
+  <button class="bo-tools-switcher-btn" type="button" aria-label="Apri menu strumenti" aria-expanded="false">
+    <span class="bo-tools-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </button>
+  <nav class="bo-tools-switcher-menu" aria-label="Navigazione Batterista Online" hidden>
+    <a href="https://www.batterista.online/" target="_self">Homepage</a>
+    <a href="https://www.batterista.online/tools" target="_self">Hub Tools</a>
+    <a data-app="pocketclick" href="https://geenopizza.github.io/pocketclick/">Pocket Click</a>
+    <a data-app="inloop" href="https://abcd-audio-practice.vercel.app/">inLoop</a>
+    <a data-app="instem" href="https://abcdstem.batterista.online/">inStem</a>
+    <a data-app="quickchart" href="https://www.batterista.online/quickchart">QuickChart</a>
+  </nav>
+</div>
       </header>
       <section className="studio-card">
         {!fileName ? (
