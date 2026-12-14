@@ -151,6 +151,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
 
   const bufferRef = useRef<AudioBuffer | null>(null);
   const contextRef = useRef<AudioContext | null>(null);
@@ -408,19 +409,19 @@ export default function App() {
           <span><span className="brand-in">in</span><span className="brand-loop">Loop</span></span>
         </a>
         
-<div class="bo-tools-switcher" data-current="inloop">
-  <button class="bo-tools-switcher-btn" type="button" aria-label="Apri menu strumenti" aria-expanded="false">
-    <span class="bo-tools-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-  </button>
-  <nav class="bo-tools-switcher-menu" aria-label="Navigazione Batterista Online" hidden>
-    <a href="https://www.batterista.online/" target="_self">Homepage</a>
-    <a href="https://www.batterista.online/tools" target="_self">Hub Tools</a>
-    <a data-app="pocketclick" href="https://geenopizza.github.io/pocketclick/">Pocket Click</a>
-    <a data-app="inloop" href="https://abcd-audio-practice.vercel.app/">inLoop</a>
-    <a data-app="instem" href="https://abcdstem.batterista.online/">inStem</a>
-    <a data-app="quickchart" href="https://www.batterista.online/quickchart">QuickChart</a>
-  </nav>
-</div>
+<div className="bo-tools-switcher">
+          <button className="bo-tools-switcher-btn" type="button" aria-label="Apri menu strumenti" aria-expanded={toolsMenuOpen} onClick={() => setToolsMenuOpen(open => !open)}>
+            <span className="bo-tools-dots" aria-hidden="true"><i /><i /><i /><i /></span>
+          </button>
+          <nav className="bo-tools-switcher-menu" aria-label="Navigazione Batterista Online" hidden={!toolsMenuOpen}>
+            <a href="https://www.batterista.online/">Homepage</a>
+            <a href="https://www.batterista.online/tools">Hub Tools</a>
+            <a href="https://geenopizza.github.io/pocketclick/">Pocket Click</a>
+            <a href="https://abcd-audio-practice.vercel.app/" aria-current="page" className="is-current">inLoop</a>
+            <a href="https://abcdstem.batterista.online/">inStem</a>
+            <a href="https://www.batterista.online/quickchart">QuickChart</a>
+          </nav>
+        </div>
       </header>
       <section className="studio-card">
         {!fileName ? (
