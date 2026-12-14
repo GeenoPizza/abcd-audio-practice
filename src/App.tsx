@@ -485,7 +485,7 @@ export default function App() {
             </button>
             {error && <p className="error-note">{error}</p>}
       </section>
-      <footer className="studio-footer">inLoop - uno strumento gratuito prodotto da <a href="https://www.batterista.online" target="_blank" rel="noreferrer">Batterista Online</a><a className="bo-tools-back" href="https://www.batterista.online/tools">← Torna ai Tools</a></footer>
+      <footer className="studio-footer">inLoop - uno strumento gratuito prodotto da <a href="https://www.batterista.online" target="_blank" rel="noreferrer">Batterista Online</a><br /><a className="bo-tools-back" href="https://www.batterista.online/tools" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", margin: "12px auto 0", padding: "10px 18px", border: "1px solid rgba(53,224,193,.5)", borderRadius: "12px", background: "linear-gradient(135deg, rgba(53,224,193,.2), rgba(73,168,255,.13))", color: "#c8fff3", textDecoration: "none", fontSize: "13px", fontWeight: 750, letterSpacing: ".01em", boxShadow: "0 4px 16px rgba(0,0,0,.2)" }}>← Torna ai Tools</a></footer>
       {loading && fileName && <p className="status-note">Caricamento del brano…</p>}
     </main>
   );
