@@ -151,7 +151,6 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
-  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
 
   const bufferRef = useRef<AudioBuffer | null>(null);
   const contextRef = useRef<AudioContext | null>(null);
@@ -409,18 +408,7 @@ export default function App() {
           <span><span className="brand-in">in</span><span className="brand-loop">Loop</span></span>
         </a>
         
-<div className="bo-tools-switcher">
-          <button className="bo-tools-switcher-btn" type="button" aria-label="Apri menu strumenti" aria-expanded={toolsMenuOpen} onClick={() => setToolsMenuOpen(open => !open)}>
-            <span className="bo-tools-dots" aria-hidden="true"><i /><i /><i /><i /></span>
-          </button>
-          <nav className="bo-tools-switcher-menu" aria-label="Navigazione Batterista Online" hidden={!toolsMenuOpen}>
-            <a href="https://www.batterista.online/">Homepage</a>
-            <a href="https://www.batterista.online/tools">Hub Tools</a>
-            <a href="https://geenopizza.github.io/pocketclick/">Pocket Click</a>
-            <a href="https://abcdstem.batterista.online/">inStem</a>
-            <a href="https://www.batterista.online/quickchart">QuickChart</a>
-          </nav>
-        </div>
+
       </header>
       <section className="studio-card">
         {!fileName ? (
@@ -497,7 +485,7 @@ export default function App() {
             </button>
             {error && <p className="error-note">{error}</p>}
       </section>
-      <footer className="studio-footer">inLoop - uno strumento gratuito prodotto da <a href="https://www.batterista.online" target="_blank" rel="noreferrer">Batterista Online</a></footer>
+      <footer className="studio-footer">inLoop - uno strumento gratuito prodotto da <a href="https://www.batterista.online" target="_blank" rel="noreferrer">Batterista Online</a><a className="bo-tools-back" href="https://www.batterista.online/tools">← Torna ai Tools</a></footer>
       {loading && fileName && <p className="status-note">Caricamento del brano…</p>}
     </main>
   );
