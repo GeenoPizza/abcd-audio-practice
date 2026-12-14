@@ -3,11 +3,26 @@
 * { box-sizing: border-box; }
 html, body, #root { min-height:100%; margin:0; }
 body { min-width:320px; min-height:100vh; background:radial-gradient(ellipse at 50% -18%,rgba(73,168,255,.18),transparent 54%),#101216; }
-button,input { font:inherit; } button { cursor:pointer; } button:disabled { opacity:.55; cursor:wait; }
+button,input { font:inherit; }
+
+/* Batterista Online Tools switcher */
+.bo-tools-switcher{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;z-index:1000}
+.bo-tools-switcher-btn{width:36px;height:36px;min-width:36px;min-height:36px;padding:0!important;display:grid;place-items:center;border:1px solid rgba(255,255,255,.13)!important;border-radius:11px!important;background:rgba(255,255,255,.055)!important;color:#e8edf5;opacity:.82;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer}
+.bo-tools-switcher-btn:hover,.bo-tools-switcher-btn[aria-expanded="true"]{opacity:1;background:rgba(255,255,255,.11)!important;border-color:rgba(255,255,255,.24)!important}
+.bo-tools-dots{display:grid;grid-template-columns:repeat(2,5px);grid-template-rows:repeat(2,5px);gap:3px}
+.bo-tools-dots i{display:block;width:5px;height:5px;border-radius:50%;background:currentColor}
+.bo-tools-switcher-menu{position:absolute;right:0;top:calc(100% + 9px);width:190px;padding:6px;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:rgba(17,20,25,.97);box-shadow:0 14px 36px rgba(0,0,0,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.bo-tools-switcher-menu[hidden]{display:none}
+.bo-tools-switcher-menu a{display:flex;align-items:center;min-height:39px;padding:0 11px;border-radius:8px;color:#dce2eb!important;text-decoration:none;font:500 13px/1.2 inherit;letter-spacing:0;white-space:nowrap}
+.bo-tools-switcher-menu a:hover{background:rgba(255,255,255,.08);color:#fff!important}
+.bo-tools-switcher-menu a[data-app].is-current{color:#8debd9!important;background:rgba(53,224,193,.09);pointer-events:none}
+@media(max-width:420px){.bo-tools-switcher-btn{width:34px;height:34px;min-width:34px;min-height:34px}.bo-tools-switcher-menu{width:184px}}
+ button { cursor:pointer; } button:disabled { opacity:.55; cursor:wait; }
 .studio-shell { width:min(100% - 32px,920px); min-height:100vh; margin:0 auto; display:flex; flex-direction:column; }
-.studio-header { padding:34px 0 25px; display:flex; justify-content:center; }
+.studio-header { padding:34px 0 25px; display:flex; justify-content:center; align-items:center; position:relative; }
 .brand-lockup { display:inline-flex; align-items:center; gap:13px; color:#f7f9fc; text-decoration:none; }
 .brand-lockup img { width:49px; height:49px; object-fit:contain; }
+.studio-header > .bo-tools-switcher { position:absolute; right:0; top:50%; transform:translateY(-50%); }
 .brand-lockup > span { display:inline-flex; align-items:baseline; font-size:clamp(32px,6vw,43px); letter-spacing:-.065em; } .brand-in { font-weight:400; } .brand-loop { font-weight:800; }
 .studio-card { width:100%; padding:clamp(19px,4vw,36px); border:1px solid rgba(255,255,255,.105); border-radius:26px; background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.028)); box-shadow:0 28px 90px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.04); backdrop-filter:blur(18px); }
 .upload-zone { min-height:360px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:15px; text-align:center; border:1px dashed rgba(73,168,255,.42); border-radius:20px; background:rgba(0,0,0,.14); color:#aeb8c7; cursor:pointer; padding:26px; }
