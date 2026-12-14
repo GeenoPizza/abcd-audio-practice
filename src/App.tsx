@@ -417,7 +417,6 @@ export default function App() {
             <a href="https://www.batterista.online/">Homepage</a>
             <a href="https://www.batterista.online/tools">Hub Tools</a>
             <a href="https://geenopizza.github.io/pocketclick/">Pocket Click</a>
-            <a href="https://abcd-audio-practice.vercel.app/" aria-current="page" className="is-current">inLoop</a>
             <a href="https://abcdstem.batterista.online/">inStem</a>
             <a href="https://www.batterista.online/quickchart">QuickChart</a>
           </nav>
