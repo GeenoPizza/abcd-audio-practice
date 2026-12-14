@@ -97,5 +97,5 @@ button,input { font:inherit; }
  .upload-zone-compact>span:nth-of-type(2){font-size:12px;}
 }
 
-/* Return link to Batterista Online Tools */
-.bo-tools-back{display:block;width:max-content;max-width:100%;margin:12px auto 0;padding:7px 10px;color:rgba(154,168,187,.78)!important;text-decoration:none!important;font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.01em;opacity:.85;transition:opacity .18s ease,color .18s ease}.bo-tools-back:hover{opacity:1;color:#e5edf7!important}
+/* Tools navigation button */
+.bo-tools-back{display:flex;width:max-content;max-width:100%;align-items:center;justify-content:center;margin:11px auto 0;padding:9px 15px;border:1px solid rgba(53,224,193,.3);border-radius:11px;background:linear-gradient(135deg,rgba(53,224,193,.13),rgba(73,168,255,.08));color:#b8f1e7!important;text-decoration:none!important;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.01em;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}.bo-tools-back:hover{background:rgba(53,224,193,.2);border-color:rgba(53,224,193,.5);color:#effffb!important;transform:translateY(-1px)}
