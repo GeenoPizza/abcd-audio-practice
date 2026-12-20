@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+// Vercel production deployment trigger: navigation fix is already in this file.
 import { Pause, Play, Upload, RotateCcw, Music2, Repeat2, Download } from 'lucide-react';
 // @ts-ignore
 import { SoundTouch, SimpleFilter } from 'soundtouchjs';
