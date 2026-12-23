@@ -495,17 +495,18 @@ export default function App() {
       {loading && fileName && <p className="status-note">Caricamento del brano…</p>}
 
       {!termsAccepted && (
-        <div role="dialog" aria-modal="true" aria-labelledby="bo-terms-title" style={{ position: 'fixed', inset: 0, zIndex: 2147483000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(3,7,12,.82)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="bo-terms-title" style={{ position: 'fixed', inset: 0, zIndex: 2147483000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(3,7,12,.82)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', fontFamily: 'Inter, system-ui, -apple-system, Segoe UI, sans-serif' }}>
           <div style={{ width: 'min(100%, 440px)', padding: '25px 22px 21px', border: '1px solid rgba(92,218,199,.28)', borderRadius: 20, background: 'linear-gradient(155deg,#17232b 0%,#10161d 72%)', boxShadow: '0 24px 90px rgba(0,0,0,.55)', color: '#edf4f4' }}>
             <p style={{ margin: '0 0 10px', color: '#55dfc5', fontSize: 10, fontWeight: 800, letterSpacing: '.16em', textTransform: 'uppercase' }}>Batterista Online · Condizioni d'uso</p>
             <h2 id="bo-terms-title" style={{ margin: '0 0 12px', color: '#fff', fontSize: 26, lineHeight: 1.12, fontWeight: 800, letterSpacing: '-.035em' }}>Prima di iniziare</h2>
-            <p style={{ margin: '0 0 15px', color: '#c5d0d2', fontSize: 14, lineHeight: 1.55 }}>Per utilizzare questo strumento, leggi e accetta queste condizioni:</p>
+            <p style={{ margin: '0 0 15px', color: '#c5d0d2', fontSize: 14, lineHeight: 1.55 }}>Utilizzando inLoop accetti i Termini di utilizzo di Batterista Online. In sintesi:</p>
             <ul style={{ margin: '0 0 17px', paddingLeft: 19, color: '#dce5e6', fontSize: 13, lineHeight: 1.55 }}>
-              <li style={{ margin: '7px 0' }}>Utilizza solo contenuti che hai creato o per i quali possiedi le autorizzazioni necessarie.</li>
-              <li style={{ margin: '7px 0' }}>Se carichi o inserisci audio, testi, partiture o altri materiali di terzi, sei responsabile dei relativi diritti e del loro utilizzo.</li>
+              <li style={{ margin: '7px 0' }}>Usa solo contenuti che hai creato o per i quali possiedi le autorizzazioni necessarie.</li>
+              <li style={{ margin: '7px 0' }}>Se carichi o inserisci materiali di terzi, sei responsabile dei relativi diritti e del loro utilizzo.</li>
               <li style={{ margin: '7px 0' }}>Non utilizzare lo strumento per violare diritti d'autore o altri diritti di terzi.</li>
             </ul>
-            <p style={{ margin: '0 0 17px', color: '#8f9fa3', fontSize: 11, lineHeight: 1.45 }}>La tua scelta viene salvata su questo browser e non ti verrà chiesto di accettare nuovamente a ogni visita.</p>
+            <p style={{ margin: '0 0 10px', color: '#8f9fa3', fontSize: 11, lineHeight: 1.45 }}>La tua accettazione viene salvata su questo browser e non ti verrà richiesta a ogni visita.</p>
+            <p style={{ margin: '0 0 17px', fontSize: 12, lineHeight: 1.4 }}><a href="https://www.batterista.online/tools#bo-open-terms" target="_blank" rel="noreferrer" style={{ color: '#55dfc5', textDecoration: 'underline', textUnderlineOffset: 3 }}>Leggi tutti i Termini e Condizioni</a></p>
             <button type="button" onClick={() => { try { localStorage.setItem('bo_tools_terms_v1', 'accepted'); } catch {} setTermsAccepted(true); }} style={{ display: 'block', width: '100%', minHeight: 48, border: 0, borderRadius: 12, background: 'linear-gradient(100deg,#35e0c1,#49a8ff)', color: '#071414', fontSize: 13, fontWeight: 800, letterSpacing: '.07em', cursor: 'pointer' }}>ACCETTO E CONTINUA</button>
           </div>
         </div>
